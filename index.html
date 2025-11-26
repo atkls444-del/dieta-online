@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dieta Milionária - Acesso</title>
+  <style>
+    body {font-family: Arial, sans-serif; margin:0; height:100vh; display:flex; align-items:center; justify-content:center;
+      background: linear-gradient(135deg, #667eea, #764ba2);}
+    .container {background:white; padding:40px; border-radius:15px; box-shadow:0 15px 35px rgba(0,0,0,0.3);
+      max-width:420px; width:90%; text-align:center;}
+    h1 {color:#2e8b57;}
+    input, button {width:100%; padding:14px; margin:12px 0; border-radius:8px; font-size:16px; box-sizing:border-box;}
+    button {background:#2e8b57; color:white; border:none; cursor:pointer; font-weight:bold;}
+    button:hover {background:#23643d;}
+    .hidden {display:none;}
+    .qr {width:220px; margin:20px auto;}
+  </style>
+</head>
+<body>
+
+  <!-- TELA 1: LOGIN -->
+  <div id="loginScreen" class="container">
+    <h1>Dieta Milionária</h1>
+    <p>Faça login ou cadastre-se grátis</p>
+    <input type="email" id="email" placeholder="Seu e-mail" required>
+    <input type="password" id="senha" placeholder="Crie uma senha" required>
+    <button onclick="fazerLogin()">Entrar / Cadastrar</button>
+  </div>
+
+  <!-- TELA 2: PAGAMENTO R$ 0,80 -->
+  <div id="pagamentoScreen" class="container hidden">
+    <h1>Pagamento Único</h1>
+    <p>Libere seu acesso vitalício por apenas</p>
+    <h2 style="color:#2e8b57; margin:10px;">R$ 0,80</h2>
+    <img src="https://i.ibb.co/0jG4K7K/qr-080.png" alt="QR Code PagBank R$ 0,80" class="qr">
+    <!-- Link direto da imagem que você mandou (hospedei rapidinho pra funcionar) -->
+    <p><strong>Pague para:</strong><br>LUCAS SAMUEL OLIVEIRA CAMARGOS DA SILVA</p>
+    <button onclick="liberarAcesso()" style="background:#ff6b6b;">Já paguei! Liberar minha dieta</button>
+    <small>Depois do pagamento, clique no botão acima</small>
+  </div>
+
+  <!-- TELA 3: GERADOR DE DIETA -->
+  <div id="app" class="container hidden">
+    <h1>Monte Sua Dieta, <span id="nomeUsuario"></span>!</h1>
+    <button onclick="logout()" style="position:absolute;top:20px;right:20px;padding:8px 12px;background:#c33;font-size:12px;">Sair</button>
+
+    <input type="text" id="nome" placeholder="Seu nome">
+    <input type="number" id="idade" placeholder="Idade">
+    <input type="number" step="0.1" id="peso" placeholder="Peso atual (kg)">
+    <input type="number" step="0.1" id="altura" placeholder="Altura (cm)">
+
+    <select id="objetivo">
+      <option value="perder">Perder peso</option>
+      <option value="manter">Manter peso</option>
+      <option value="ganhar">Ganhar massa muscular</option>
+    </select>
+
+    <select id="vegetariano">
+      <option value="nao">Come de tudo</option>
+      <option value="sim">Vegetariano / Vegano</option>
+    </select>
+
+    <button onclick="gerarDieta()">Gerar Minha Dieta Agora!</button>
+    <div id="resultado" style="margin-top:30px;background:#e6f7ed;padding:20px;border-radius:10px;display:none;"></div>
+  </div>
+
+  <script>
+    // Login simples (localStorage)
+    function fazerLogin() {
+      const email = document.getElementById("email").value.trim();
+      const senha = document.getElementById("senha").value;
+      if (email && senha) {
+        localStorage.setItem("usuario", JSON.stringify({email, senha}));
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("pagamentoScreen").classList.remove("hidden");
+      } else alert("Preenche e-mail e senha!");
+    }
+
+    // Depois do pagamento (confia no botão)
+    function liberarAcesso() {
+      localStorage.setItem("pago", "true");
+      document.getElementById("pagamentoScreen").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+      document.getElementById("nomeUsuario").textContent = JSON.parse(localStorage.usuario).email.split("@")[0];
+    }
+
+    function logout() {
+      localStorage.clear();
+      location.reload();
+    }
+
+    // Checa se já pagou
+    window.onload = () => {
+      const usuario = localStorage.getItem("usuario");
+      const pago = localStorage.getItem("pago");
+      if (pago === "true" && usuario) {
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("pagamentoScreen").classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+        document.getElementById("nomeUsuario").textContent = JSON.parse(usuario).email.split("@")[0];
+      } else if (usuario) {
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("pagamentoScreen").classList.remove("hidden");
+      }
+    };
+
+    // GERA DIETA (mesma lógica de antes)
+    function gerarDieta() {
+      const nome = document.getElementById("nome").value || "Amigo(a)";
+      const peso = parseFloat(document.getElementById("peso").value);
+      const altura = parseFloat(document.getElementById("altura").value) / 100;
+      const objetivo = document.getElementById("objetivo").value;
+      const vegetariano = document.getElementById("vegetariano").value;
+
+      if (!peso || !altura) return alert("Peso e altura são obrigatórios!");
+
+      const imc = (peso / (altura * altura)).toFixed(1);
+      let textoIMC = `Seu IMC: ${imc} → `;
+      if (imc < 18.5) textoIMC += "Abaixo do peso";
+      else if (imc < 25) textoIMC += "Peso ideal!";
+      else if (imc < 30) textoIMC += "Sobrepeso";
+      else textoIMC += "Obesidade";
+
+      let cafe = "3 ovos mexidos + 40g aveia + abacate";
+      let almoco = "120g frango + 100g arroz integral + feijão + salada";
+      let lanche = "Whey + banana + pasta de amendoim";
+      let janta = "150g salmão + 150g batata-doce + brócolis";
+
+      if (vegetariano === "sim") {
+        cafe = "Aveia com leite vegetal + pasta de amendoim + frutas";
+        almoco = "Arroz integral + lentilha + tofu grelhado + salada";
+        lanche = "Iogurte vegetal + castanhas";
+        janta = "Hambúrguer de grão-de-bico + quinoa + legumes";
+      }
+      if (objetivo === "perder") {
+        almoco = almoco.replace("120g", "90g");
+        janta = janta.replace("150g", "100g");
+      }
+
+      const html = `
+        <h2>Olá, ${nome}! Sua dieta está pronta!</h2>
+        <p><strong>${textoIMC}</strong></p><hr>
+        <h3>Café da manhã</h3><p>${cafe}</p>
+        <h3>Almoço</h3><p>${almoco}</p>
+        <h3>Lanche</h3><p>${lanche}</p>
+        <h3>Jantar</h3><p>${janta}</p>
+        <p><em>Beba 3-4L de água e mexa o corpo todo dia!</em></p>
+      `;
+      document.getElementById("resultado").innerHTML = html;
+      document.getElementById("resultado").style.display = "block";
+    }
+  </script>
+</body>
+</html>
